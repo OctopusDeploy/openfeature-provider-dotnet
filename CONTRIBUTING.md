@@ -39,7 +39,7 @@ git submodule update --init
 
 - The .NET SDK version in [`global.json`](global.json). Later feature bands of the same major version also work.
 
-The library targets `netstandard2.0`, so avoid APIs that aren't available there.
+The library builds for both `netstandard2.0` and `net10.0`. Both builds share the same code, so avoid APIs that aren't available in `netstandard2.0`.
 
 ### Commands
 
@@ -52,6 +52,29 @@ dotnet test --solution Octopus.OpenFeature.sln
 ```
 
 The specification fixtures run as part of the `Octopus.OpenFeature.Provider.SpecificationTests` project.
+
+### Native AOT and trimming
+
+The `net10.0` build supports trimming and Native AOT. To keep it that way:
+
+- Read API JSON only through `ProviderJsonContext`, the source-generated `JsonSerializerContext`. If you add a type the provider deserializes from an API response, register it there with `[JsonSerializable]`.
+- Trim and AOT analyser diagnostics are errors in the library, so code that isn't safe for trimming or Native AOT fails the build.
+
+The specification tests project sets `PublishAot`, so even `dotnet test` runs it with Native AOT's runtime settings, such as reflection-based JSON serialization being turned off. CI also publishes it as a Native AOT executable and runs it. The trim and AOT warnings listed in that project's `WarningsAsErrors`, such as IL2026 and IL3050, fail the publish, including warnings from dependencies.
+
+To run the AOT specification tests locally, you need the [Native AOT prerequisites](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/#prerequisites) for your platform. On Linux, that's `clang` and `zlib1g-dev`:
+
+```bash
+sudo apt-get install -y clang zlib1g-dev
+```
+
+Then publish and run the tests, replacing `linux-x64` with your platform's [runtime identifier](https://learn.microsoft.com/en-us/dotnet/core/rid-catalog) if needed:
+
+```bash
+cd src
+dotnet publish Octopus.OpenFeature.Provider.SpecificationTests --configuration Release --runtime linux-x64 --output ../artifacts/specification-tests-aot
+../artifacts/specification-tests-aot/Octopus.OpenFeature.Provider.SpecificationTests
+```
 
 ### Formatting
 

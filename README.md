@@ -9,6 +9,8 @@ The OctopusDeploy .NET [OpenFeature provider](https://openfeature.dev/docs/refer
 ## Supported .NET Versions
 This SDK targets netstandard 2.0 for broad compatibility. You can review compatibility [on Microsoft's website](https://learn.microsoft.com/en-us/dotnet/standard/net-standard?tabs=net-standard-2-0).
 
+It also targets .NET 10, where it supports [trimming](https://learn.microsoft.com/en-us/dotnet/core/deploying/trimming/trim-self-contained) and [Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/). Apps on .NET 10 or later get this build automatically, and publishing them trimmed or with Native AOT produces no trim or AOT warnings from the provider.
+
 ## Getting Started
 
 ### Installation
