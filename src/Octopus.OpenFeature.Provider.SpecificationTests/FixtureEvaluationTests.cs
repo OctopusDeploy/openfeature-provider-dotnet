@@ -7,11 +7,12 @@ namespace Octopus.OpenFeature.Provider.SpecificationTests;
 public class FixtureEvaluationTests(Server server) : IClassFixture<Server>
 {
     [Theory]
-    [ClassData(typeof(Cases))]
-    public async Task Evaluate(SpecificationCase specificationCase)
+    [MemberData(nameof(Cases.All), MemberType = typeof(Cases))]
+    public async Task Evaluate(string fixtureFileName, int caseIndex)
     {
-        var testCase = specificationCase.Case;
-        var clientIdentifier = server.Configure(specificationCase.Response);
+        var fixture = Cases.LoadFixture(fixtureFileName);
+        var testCase = fixture.Cases[caseIndex];
+        var clientIdentifier = server.Configure(fixture.Response.GetRawText());
         var configuration = new OctopusFeatureConfiguration(clientIdentifier, new ProductMetadata("test-agent"))
         {
             ServerUri = new Uri(server.Url)
