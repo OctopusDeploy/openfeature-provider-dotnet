@@ -104,7 +104,7 @@ public class FeatureFlagEvaluatorCacheTests
         client.ChangeEvaluations(Response(value: false, [0x01, 0x02, 0x03, 0x05]));
 
         // Wait for the cache to expire
-        await Task.Delay(TimeSpan.FromSeconds(5));
+        await Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         // Validate the updated evaluations are available
         evaluator = cache.GetEvaluator();
@@ -127,7 +127,7 @@ public class FeatureFlagEvaluatorCacheTests
         // Simulate a failed fetch
         client.ChangeEvaluations(null);
         // Wait for the cache to expire and refresh loop to run
-        await Task.Delay(TimeSpan.FromSeconds(5));
+        await Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         try
         {
@@ -162,7 +162,7 @@ public class FeatureFlagEvaluatorCacheTests
 
             // Update client to return valid evaluations and wait for refresh
             client.ChangeEvaluations(Response(value: false, contentHash));
-            await Task.Delay(TimeSpan.FromSeconds(5));
+            await Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
             // Assert that the evaluator is now correctly populated
             cache.GetEvaluator().ContentHash.Should().BeEquivalentTo(contentHash);
@@ -190,7 +190,7 @@ public class FeatureFlagEvaluatorCacheTests
         {
             // Switch to a null client and wait for refresh to fail
             client.ChangeEvaluations(null);
-            await Task.Delay(TimeSpan.FromSeconds(5));
+            await Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
             // Assert that failed refresh is logged and the old evaluator is retained
             logger.LatestRecord.Message.Should().StartWith("Failed to retrieve updated feature manifest");
@@ -198,7 +198,7 @@ public class FeatureFlagEvaluatorCacheTests
 
             // Update client to return valid evaluations again and wait for refresh
             client.ChangeEvaluations(Response(value: false, updatedHash));
-            await Task.Delay(TimeSpan.FromSeconds(5));
+            await Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
             // Assert that the evaluator is now correctly populated
             var evaluator = cache.GetEvaluator();
@@ -235,7 +235,7 @@ public class FeatureFlagEvaluatorCacheTests
 
         try
         {
-            await Task.Delay(TimeSpan.FromSeconds(3));
+            await Task.Delay(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
 
             using var scope = new AssertionScope();
             logger.LatestRecord.Level.Should().Be(LogLevel.Error);
@@ -287,7 +287,7 @@ public class FeatureFlagEvaluatorCacheTests
         await cache.Initialize();
 
         // Wait for cache to clear and refresh attempt to occur
-        await Task.Delay(TimeSpan.FromSeconds(5));
+        await Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         try
         {

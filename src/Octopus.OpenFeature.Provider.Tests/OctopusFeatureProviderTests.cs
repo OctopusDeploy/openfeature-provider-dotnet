@@ -33,7 +33,7 @@ public class OctopusFeatureProviderTests
     {
         var client = await CreateClientWith(Response(Flag("my-flag")));
 
-        var result = await client.GetStringDetailsAsync("my-flag", "default");
+        var result = await client.GetStringDetailsAsync("my-flag", "default", cancellationToken: TestContext.Current.CancellationToken);
         await Api.Instance.ShutdownAsync();
 
         result.ErrorType.Should().Be(ErrorType.TypeMismatch);
@@ -44,7 +44,7 @@ public class OctopusFeatureProviderTests
     {
         var client = await CreateClientWith(Response());
 
-        var result = await client.GetStringDetailsAsync("unknown-flag", "default");
+        var result = await client.GetStringDetailsAsync("unknown-flag", "default", cancellationToken: TestContext.Current.CancellationToken);
         await Api.Instance.ShutdownAsync();
 
         result.ErrorType.Should().Be(ErrorType.FlagNotFound);
@@ -55,7 +55,7 @@ public class OctopusFeatureProviderTests
     {
         var client = await CreateClientWith(Response(Flag("my-flag")));
 
-        var result = await client.GetIntegerDetailsAsync("my-flag", 0);
+        var result = await client.GetIntegerDetailsAsync("my-flag", 0, cancellationToken: TestContext.Current.CancellationToken);
         await Api.Instance.ShutdownAsync();
 
         result.ErrorType.Should().Be(ErrorType.TypeMismatch);
@@ -66,7 +66,7 @@ public class OctopusFeatureProviderTests
     {
         var client = await CreateClientWith(Response());
 
-        var result = await client.GetIntegerDetailsAsync("unknown-flag", 0);
+        var result = await client.GetIntegerDetailsAsync("unknown-flag", 0, cancellationToken: TestContext.Current.CancellationToken);
         await Api.Instance.ShutdownAsync();
 
         result.ErrorType.Should().Be(ErrorType.FlagNotFound);
@@ -77,7 +77,7 @@ public class OctopusFeatureProviderTests
     {
         var client = await CreateClientWith(Response(Flag("my-flag")));
 
-        var result = await client.GetDoubleDetailsAsync("my-flag", 0.0);
+        var result = await client.GetDoubleDetailsAsync("my-flag", 0.0, cancellationToken: TestContext.Current.CancellationToken);
         await Api.Instance.ShutdownAsync();
 
         result.ErrorType.Should().Be(ErrorType.TypeMismatch);
@@ -88,7 +88,7 @@ public class OctopusFeatureProviderTests
     {
         var client = await CreateClientWith(Response());
 
-        var result = await client.GetDoubleDetailsAsync("unknown-flag", 0.0);
+        var result = await client.GetDoubleDetailsAsync("unknown-flag", 0.0, cancellationToken: TestContext.Current.CancellationToken);
         await Api.Instance.ShutdownAsync();
 
         result.ErrorType.Should().Be(ErrorType.FlagNotFound);
@@ -99,7 +99,7 @@ public class OctopusFeatureProviderTests
     {
         var client = await CreateClientWith(Response(Flag("my-flag")));
 
-        var result = await client.GetObjectDetailsAsync("my-flag", new Value());
+        var result = await client.GetObjectDetailsAsync("my-flag", new Value(), cancellationToken: TestContext.Current.CancellationToken);
         await Api.Instance.ShutdownAsync();
 
         result.ErrorType.Should().Be(ErrorType.TypeMismatch);
@@ -110,7 +110,7 @@ public class OctopusFeatureProviderTests
     {
         var client = await CreateClientWith(Response());
 
-        var result = await client.GetObjectDetailsAsync("unknown-flag", new Value());
+        var result = await client.GetObjectDetailsAsync("unknown-flag", new Value(), cancellationToken: TestContext.Current.CancellationToken);
         await Api.Instance.ShutdownAsync();
 
         result.ErrorType.Should().Be(ErrorType.FlagNotFound);

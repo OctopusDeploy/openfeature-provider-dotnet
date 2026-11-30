@@ -1,7 +1,7 @@
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Text.Json;
-using Xunit.Abstractions;
+using Xunit.Sdk;
 
 namespace Octopus.OpenFeature.Provider.SpecificationTests;
 
@@ -68,7 +68,7 @@ public class SpecificationCase : IXunitSerializable
 
     public void Deserialize(IXunitSerializationInfo info)
     {
-        FileName = info.GetValue<string>(nameof(FileName));
+        FileName = info.GetValue<string>(nameof(FileName)) ?? throw new InvalidOperationException($"{nameof(FileName)} was not serialized.");
         CaseIndex = info.GetValue<int>(nameof(CaseIndex));
     }
 
