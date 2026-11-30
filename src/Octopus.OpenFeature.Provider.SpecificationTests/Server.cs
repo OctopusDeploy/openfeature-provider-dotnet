@@ -1,53 +1,32 @@
-using WireMock;
-using WireMock.RequestBuilders;
-using WireMock.ResponseBuilders;
-using WireMock.Server;
-using WireMock.Types;
-using WireMock.Util;
+using System.Collections.Concurrent;
+using System.Net;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 
 namespace Octopus.OpenFeature.Provider.SpecificationTests;
 
-public class Server : IDisposable
+public sealed class Server : IAsyncLifetime
 {
-    readonly WireMockServer _server;
-    readonly Dictionary<string, string> _responses = new();
-    public string Url => _server.Url!;
+    static readonly string ContentHash = Convert.ToBase64String([0x01]);
+
+    readonly ConcurrentDictionary<string, string> _responses = new();
+    readonly WebApplication _app;
 
     public Server()
     {
-        _server = WireMockServer.Start();
-        _server
-            .Given(Request.Create().WithPath("/api/feature-flags/evaluations/v4/").UsingGet())
-            .RespondWith(Response.Create()
-                .WithTransformer()
-                .WithCallback(req =>
-                {
-                    var authHeader = req.Headers?["Authorization"]?.FirstOrDefault();
-                    if (authHeader != null && authHeader.StartsWith("Bearer "))
-                    {
-                        var token = authHeader["Bearer ".Length..];
-                        if (_responses.TryGetValue(token, out var responseBody))
-                        {
-                            return new ResponseMessage
-                            {
-                                StatusCode = 200,
-                                Headers = new Dictionary<string, WireMock.Types.WireMockList<string>>
-                                {
-                                    ["Content-Type"] = new WireMock.Types.WireMockList<string>("application/json"),
-                                    ["ContentHash"] = new WireMock.Types.WireMockList<string>(Convert.ToBase64String([0x01]))
-                                },
-                                BodyData = new BodyData
-                                {
-                                    BodyAsString = responseBody,
-                                    DetectedBodyType = BodyType.String
-                                }
-                            };
-                        }
-                    }
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseKestrel(options => options.Listen(IPAddress.Loopback, 0));
+        builder.Logging.SetMinimumLevel(LogLevel.Warning);
 
-                    return new ResponseMessage { StatusCode = 401 };
-                }));
+        _app = builder.Build();
+        _app.Run(Respond);
     }
+
+    public string Url => _app.Urls.Single();
+
+    public ValueTask InitializeAsync() => new(_app.StartAsync());
 
     public string Configure(string json)
     {
@@ -56,8 +35,37 @@ public class Server : IDisposable
         return token;
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
-        _server.Dispose();
+        await _app.StopAsync();
+        await _app.DisposeAsync();
+    }
+
+    async Task Respond(HttpContext context)
+    {
+        var request = context.Request;
+        var response = context.Response;
+
+        if (HttpMethods.IsGet(request.Method) && request.Path == "/api/feature-flags/check/v4/")
+        {
+            response.ContentType = "application/json";
+            await response.WriteAsync($$"""{"contentHash":"{{ContentHash}}"}""", context.RequestAborted);
+            return;
+        }
+
+        string? authorization = request.Headers.Authorization;
+        if (HttpMethods.IsGet(request.Method)
+            && request.Path == "/api/feature-flags/evaluations/v4/"
+            && authorization is not null
+            && authorization.StartsWith("Bearer ")
+            && _responses.TryGetValue(authorization["Bearer ".Length..], out var responseBody))
+        {
+            response.ContentType = "application/json";
+            response.Headers["ContentHash"] = ContentHash;
+            await response.WriteAsync(responseBody, context.RequestAborted);
+            return;
+        }
+
+        response.StatusCode = StatusCodes.Status401Unauthorized;
     }
 }
