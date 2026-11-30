@@ -34,6 +34,19 @@ runs:
       shell: bash
       run: dotnet test --no-build --configuration Release --solution Octopus.OpenFeature.sln --output Detailed --report-github
 
+    - name: 🏗️ Install Native AOT prerequisites
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+
+    - name: 🏗️ Publish specification tests (Native AOT)
+      working-directory: ./src
+      shell: bash
+      run: dotnet publish Octopus.OpenFeature.Provider.SpecificationTests --configuration Release --runtime linux-x64 --output "$RUNNER_TEMP/specification-tests-aot"
+
+    - name: 🧪 Test specification (Native AOT)
+      shell: bash
+      run: '"$RUNNER_TEMP/specification-tests-aot/Octopus.OpenFeature.Provider.SpecificationTests" --output Detailed --report-github'
+
     - name: 📦 Pack (pre-release)
       working-directory: ./src
       shell: bash
