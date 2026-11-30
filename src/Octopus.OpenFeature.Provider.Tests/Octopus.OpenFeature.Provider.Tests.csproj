@@ -24,6 +24,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\Octopus.OpenFeature.Provider\Octopus.OpenFeature.Provider.csproj" />
+      <ProjectReference Update="..\Octopus.OpenFeature.Provider\Octopus.OpenFeature.Provider.csproj" SetTargetFramework="TargetFramework=$(ProviderTargetFramework)" Condition="'$(ProviderTargetFramework)' != ''" />
     </ItemGroup>
 
 </Project>
