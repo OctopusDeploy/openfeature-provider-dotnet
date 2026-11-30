@@ -19,12 +19,12 @@ public class FixtureEvaluationTests(Server server) : IClassFixture<Server>
             ServerUri = new Uri(server.Url)
         };
 
-        await Api.Instance.SetProviderAsync(new OctopusFeatureProvider(configuration));
+        await Api.Instance.SetProviderAsync(new OctopusFeatureProvider(configuration), TestContext.Current.CancellationToken);
         Api.Instance.SetContext(BuildContext(testCase.Configuration.Context));
         var client = Api.Instance.GetClient();
 
         // Act
-        var result = await client.GetBooleanDetailsAsync(testCase.Configuration.Slug, testCase.Configuration.DefaultValue);
+        var result = await client.GetBooleanDetailsAsync(testCase.Configuration.Slug, testCase.Configuration.DefaultValue, cancellationToken: TestContext.Current.CancellationToken);
         await Api.Instance.ShutdownAsync();
 
         // Assert
