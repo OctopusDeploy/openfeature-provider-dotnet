@@ -34,6 +34,13 @@ runs:
       shell: bash
       run: dotnet test --no-build --configuration Release --solution Octopus.OpenFeature.sln --output Detailed --report-github
 
+    - name: 🧪 Test (netstandard2.0 build)
+      working-directory: ./src
+      shell: bash
+      env:
+        EXPECTED_PROVIDER_TARGET_FRAMEWORK: netstandard2.0
+      run: dotnet test --no-restore --configuration Release --solution Octopus.OpenFeature.sln -p:ProviderTargetFramework=netstandard2.0 --output Detailed --report-github
+
     - name: 📦 Pack (pre-release)
       working-directory: ./src
       shell: bash
