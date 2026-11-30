@@ -15,7 +15,7 @@ namespace Octopus.OpenFeature.Provider.Tests.V4;
 public class UnrecognisedConditionTests
 {
     static ServerSideEvaluation Flag(string json)
-        => JsonSerializer.Deserialize<ServerSideEvaluation>(json, JsonSerializerOptions.Web)!;
+        => JsonSerializer.Deserialize(json, ProviderJsonContext.Default.ServerSideEvaluation)!;
 
     [Fact]
     public void AnUnrecognisedConditionType_FailsItsRuleWithoutAnError()

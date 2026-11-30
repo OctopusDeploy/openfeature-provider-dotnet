@@ -26,9 +26,9 @@ internal sealed class ClientSideConditionJsonConverter : JsonConverter<ClientSid
         // the base type only) is not re-entered.
         return type switch
         {
-            ConditionTypeNames.PercentageByContext => element.Deserialize<PercentageByContextCondition>(options)!,
-            ConditionTypeNames.ContextAttributeIsOneOf => element.Deserialize<ContextAttributeIsOneOfCondition>(options)!,
-            ConditionTypeNames.ContextAttributeIsNotOneOf => element.Deserialize<ContextAttributeIsNotOneOfCondition>(options)!,
+            ConditionTypeNames.PercentageByContext => element.Deserialize(ProviderJsonContext.Default.PercentageByContextCondition)!,
+            ConditionTypeNames.ContextAttributeIsOneOf => element.Deserialize(ProviderJsonContext.Default.ContextAttributeIsOneOfCondition)!,
+            ConditionTypeNames.ContextAttributeIsNotOneOf => element.Deserialize(ProviderJsonContext.Default.ContextAttributeIsNotOneOfCondition)!,
             _ => new UnknownCondition(type)
         };
     }

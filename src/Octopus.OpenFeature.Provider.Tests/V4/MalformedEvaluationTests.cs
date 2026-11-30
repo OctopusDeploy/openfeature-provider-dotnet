@@ -23,7 +23,7 @@ public class MalformedEvaluationTests
         => Contexts.OpenFeature(Contexts.TargetingKey, ("license", "trial"), ("ring", "beta"));
 
     static ServerSideEvaluation Flag(string json)
-        => JsonSerializer.Deserialize<ServerSideEvaluation>(json, JsonSerializerOptions.Web)!;
+        => JsonSerializer.Deserialize(json, ProviderJsonContext.Default.ServerSideEvaluation)!;
 
     [Theory]
     // Neither shape, or both at once.
@@ -134,7 +134,7 @@ public class MalformedEvaluationTests
             ]
             """;
 
-        var flags = JsonSerializer.Deserialize<ServerSideEvaluation[]>(json, JsonSerializerOptions.Web)!;
+        var flags = JsonSerializer.Deserialize(json, ProviderJsonContext.Default.ServerSideEvaluationArray)!;
 
         using var scope = new AssertionScope();
 
