@@ -32,7 +32,7 @@ runs:
     - name: 🧪 Test
       working-directory: ./src
       shell: bash
-      run: dotnet test --no-build --configuration Release Octopus.OpenFeature.sln --logger:"console;verbosity=detailed"  --logger GitHubActions
+      run: dotnet test --no-build --configuration Release --solution Octopus.OpenFeature.sln --output Detailed --report-github
 
     - name: 📦 Pack (pre-release)
       working-directory: ./src

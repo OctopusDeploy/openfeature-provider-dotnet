@@ -48,7 +48,7 @@ Run these from the `src` directory:
 ```bash
 cd src
 dotnet build Octopus.OpenFeature.sln
-dotnet test Octopus.OpenFeature.sln
+dotnet test --solution Octopus.OpenFeature.sln
 ```
 
 The specification fixtures run as part of the `Octopus.OpenFeature.Provider.SpecificationTests` project.
