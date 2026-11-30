@@ -116,7 +116,7 @@ internal class FeatureFlagApiClient : IFeatureFlagApiClient, IDisposable
             return null;
         }
 
-        if (!response.Headers.TryGetValues("ContentHash", out IEnumerable<string> values))
+        if (!response.Headers.TryGetValues("ContentHash", out var values))
         {
             logger.LogWarning("Feature flag response from {ServerUri} did not contain expected ContentHash header", configuration.ServerUri);
             return null;
