@@ -8,11 +8,16 @@
 
         <IsPackable>false</IsPackable>
         <IsTestProject>true</IsTestProject>
+        <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+
+        <PublishAot>true</PublishAot>
+        <TrimmerSingleWarn>false</TrimmerSingleWarn>
+        <WarningsAsErrors>$(WarningsAsErrors);IL2026;IL2104;IL3050;IL3053</WarningsAsErrors>
     </PropertyGroup>
 
     <ItemGroup>
         <PackageReference Include="GitHubActionsTestLogger" Version="3.0.5" />
-        <PackageReference Include="xunit.v3" Version="4.0.3" />
+        <PackageReference Include="xunit.v3.aot" Version="4.0.3" />
     </ItemGroup>
 
     <ItemGroup>
