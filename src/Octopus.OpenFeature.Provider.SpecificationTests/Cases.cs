@@ -1,78 +1,41 @@
-using System.Collections;
 using System.Collections.Concurrent;
 using System.Text.Json;
-using Xunit.Sdk;
+using System.Text.Json.Serialization;
 
 namespace Octopus.OpenFeature.Provider.SpecificationTests;
 
-public class Cases : IEnumerable<object[]>
+public static class Cases
 {
-    public IEnumerator<object[]> GetEnumerator()
-    {
-        var jsonFiles = Directory.EnumerateFiles(SpecificationCase.FixtureDirectory, "*.json").Order();
-
-        foreach (var jsonFile in jsonFiles)
-        {
-            var fixture = SpecificationCase.LoadFixture(Path.GetFileName(jsonFile));
-
-            for (var caseIndex = 0; caseIndex < fixture.Cases.Length; caseIndex++)
-            {
-                yield return [new SpecificationCase(Path.GetFileName(jsonFile), caseIndex)];
-            }
-        }
-    }
-
-    IEnumerator IEnumerable.GetEnumerator()
-    {
-        return GetEnumerator();
-    }
-}
-
-public class SpecificationCase : IXunitSerializable
-{
-    public const string FixtureDirectory = "Fixtures";
+    static readonly string FixtureDirectory = Path.Combine(AppContext.BaseDirectory, "Fixtures");
 
     static readonly ConcurrentDictionary<string, Fixture> Fixtures = new();
 
-    private string FileName { get; set; } = string.Empty;
-    private int CaseIndex { get; set; }
-
-    public SpecificationCase()
+    public static IEnumerable<TheoryDataRow<string, int>> All()
     {
+        var fixtureFileNames = Directory.EnumerateFiles(FixtureDirectory, "*.json").Select(Path.GetFileName).OfType<string>().Order();
+
+        foreach (var fixtureFileName in fixtureFileNames)
+        {
+            var fixture = LoadFixture(fixtureFileName);
+
+            for (var caseIndex = 0; caseIndex < fixture.Cases.Length; caseIndex++)
+            {
+                yield return new TheoryDataRow<string, int>(fixtureFileName, caseIndex)
+                {
+                    TestDisplayName = $"{Path.GetFileNameWithoutExtension(fixtureFileName)} - {fixture.Cases[caseIndex].Description}"
+                };
+            }
+        }
     }
-
-    public SpecificationCase(string fileName, int caseIndex)
-    {
-        this.FileName = fileName;
-        this.CaseIndex = caseIndex;
-    }
-
-    public string Response => LoadFixture(FileName).Response.GetRawText();
-
-    public FixtureCase Case => LoadFixture(FileName).Cases[CaseIndex];
 
     public static Fixture LoadFixture(string fileName) => Fixtures.GetOrAdd(
         fileName,
         static name =>
         {
             var json = File.ReadAllText(Path.Combine(FixtureDirectory, name));
-            return JsonSerializer.Deserialize<Fixture>(json, JsonSerializerOptions.Web)!;
+            return JsonSerializer.Deserialize(json, FixtureJsonContext.Default.Fixture)!;
         }
     );
-
-    public void Serialize(IXunitSerializationInfo info)
-    {
-        info.AddValue(nameof(FileName), FileName);
-        info.AddValue(nameof(CaseIndex), CaseIndex);
-    }
-
-    public void Deserialize(IXunitSerializationInfo info)
-    {
-        FileName = info.GetValue<string>(nameof(FileName)) ?? throw new InvalidOperationException($"{nameof(FileName)} was not serialized.");
-        CaseIndex = info.GetValue<int>(nameof(CaseIndex));
-    }
-
-    public override string ToString() => $"{Path.GetFileNameWithoutExtension(FileName)} - {Case.Description}";
 }
 
 public record Fixture(
@@ -97,3 +60,7 @@ public record FixtureExpected(
     string? Reason = null,
     string? ErrorCode = null
 );
+
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(Fixture))]
+sealed partial class FixtureJsonContext : JsonSerializerContext;
