@@ -1,5 +1,3 @@
-using FluentAssertions;
-using FluentAssertions.Execution;
 using OpenFeature;
 using OpenFeature.Constant;
 using OpenFeature.Model;
@@ -9,11 +7,12 @@ namespace Octopus.OpenFeature.Provider.SpecificationTests;
 public class FixtureEvaluationTests(Server server) : IClassFixture<Server>
 {
     [Theory]
-    [ClassData(typeof(Cases))]
-    public async Task Evaluate(SpecificationCase specificationCase)
+    [MemberData(nameof(Cases.All), MemberType = typeof(Cases))]
+    public async Task Evaluate(string fixtureFileName, int caseIndex)
     {
-        var testCase = specificationCase.Case;
-        var clientIdentifier = server.Configure(specificationCase.Response);
+        var fixture = Cases.LoadFixture(fixtureFileName);
+        var testCase = fixture.Cases[caseIndex];
+        var clientIdentifier = server.Configure(fixture.Response.GetRawText());
         var configuration = new OctopusFeatureConfiguration(clientIdentifier, new ProductMetadata("test-agent"))
         {
             ServerUri = new Uri(server.Url)
@@ -28,16 +27,19 @@ public class FixtureEvaluationTests(Server server) : IClassFixture<Server>
         await Api.Instance.ShutdownAsync();
 
         // Assert
-        using var scope = new AssertionScope(testCase.Description);
-        result.Value.Should().Be(testCase.Expected.Value);
-        result.ErrorType.Should().Be(MapErrorCode(testCase.Expected.ErrorCode));
-
-        // Fixtures only state a reason where the specification pins one down, so an absent reason is
-        // not an assertion that the provider returned none.
-        if (testCase.Expected.Reason is { } expectedReason)
-        {
-            result.Reason.Should().Be(expectedReason);
-        }
+        Assert.Multiple(
+            () => Assert.Equal(testCase.Expected.Value, result.Value),
+            () => Assert.Equal(MapErrorCode(testCase.Expected.ErrorCode), result.ErrorType),
+            () =>
+            {
+                // Fixtures only state a reason where the specification pins one down, so an absent reason is
+                // not an assertion that the provider returned none.
+                if (testCase.Expected.Reason is { } expectedReason)
+                {
+                    Assert.Equal(expectedReason, result.Reason);
+                }
+            }
+        );
     }
 
     static EvaluationContext BuildContext(Dictionary<string, string?>? context)
