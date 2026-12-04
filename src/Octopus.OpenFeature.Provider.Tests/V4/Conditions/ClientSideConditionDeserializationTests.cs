@@ -5,20 +5,18 @@ using Octopus.OpenFeature.Provider.V4.Conditions;
 namespace Octopus.OpenFeature.Provider.Tests.V4.Conditions;
 
 /// <summary>
-/// Polymorphic deserialisation of a single condition. Uses <see cref="JsonSerializerOptions.Web"/>, as
+/// Polymorphic deserialisation of a single condition. Uses <see cref="ProviderJsonContext"/>, as
 /// the provider client does; whole responses are covered by
 /// <see cref="V4.ServerSideEvaluationDeserializationTests"/>.
 /// </summary>
 public class ClientSideConditionDeserializationTests
 {
-    static readonly JsonSerializerOptions Options = JsonSerializerOptions.Web;
-
     [Fact]
     public void PercentageByContextCondition_DeserialisesToConcreteType()
     {
         const string json = """{ "type": "percentage-by-context", "percentage": 50 }""";
 
-        var condition = JsonSerializer.Deserialize<ClientSideCondition>(json, Options);
+        var condition = JsonSerializer.Deserialize(json, ProviderJsonContext.Default.ClientSideCondition);
 
         var percentage = condition.Should().BeOfType<PercentageByContextCondition>().Subject;
         percentage.Percentage.Should().Be(50);
@@ -29,7 +27,7 @@ public class ClientSideConditionDeserializationTests
     {
         const string json = """{ "type": "context-attribute-is-one-of", "key": "user-id", "values": ["1234", "5678"] }""";
 
-        var condition = JsonSerializer.Deserialize<ClientSideCondition>(json, Options);
+        var condition = JsonSerializer.Deserialize(json, ProviderJsonContext.Default.ClientSideCondition);
 
         var isOneOf = condition.Should().BeOfType<ContextAttributeIsOneOfCondition>().Subject;
         isOneOf.Key.Should().Be("user-id");
@@ -41,7 +39,7 @@ public class ClientSideConditionDeserializationTests
     {
         const string json = """{ "type": "context-attribute-is-not-one-of", "key": "region", "values": ["us", "eu"] }""";
 
-        var condition = JsonSerializer.Deserialize<ClientSideCondition>(json, Options);
+        var condition = JsonSerializer.Deserialize(json, ProviderJsonContext.Default.ClientSideCondition);
 
         var isNotOneOf = condition.Should().BeOfType<ContextAttributeIsNotOneOfCondition>().Subject;
         isNotOneOf.Key.Should().Be("region");
@@ -59,7 +57,7 @@ public class ClientSideConditionDeserializationTests
             ]
             """;
 
-        var conditions = JsonSerializer.Deserialize<ClientSideCondition[]>(json, Options);
+        var conditions = JsonSerializer.Deserialize(json, ProviderJsonContext.Default.ClientSideConditionArray);
 
         conditions.Should().HaveCount(3);
         conditions![0].Should().BeOfType<PercentageByContextCondition>();
@@ -72,7 +70,7 @@ public class ClientSideConditionDeserializationTests
     {
         const string json = """{ "type": "not-a-real-condition", "percentage": 50 }""";
 
-        var condition = JsonSerializer.Deserialize<ClientSideCondition>(json, Options);
+        var condition = JsonSerializer.Deserialize(json, ProviderJsonContext.Default.ClientSideCondition);
 
         var unknown = condition.Should().BeOfType<UnknownCondition>().Subject;
         unknown.Type.Should().Be("not-a-real-condition");
@@ -83,7 +81,7 @@ public class ClientSideConditionDeserializationTests
     {
         const string json = """{ "percentage": 50 }""";
 
-        var condition = JsonSerializer.Deserialize<ClientSideCondition>(json, Options);
+        var condition = JsonSerializer.Deserialize(json, ProviderJsonContext.Default.ClientSideCondition);
 
         var unknown = condition.Should().BeOfType<UnknownCondition>().Subject;
         unknown.Type.Should().BeNull();

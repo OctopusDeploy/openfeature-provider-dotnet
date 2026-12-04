@@ -7,13 +7,11 @@ namespace Octopus.OpenFeature.Provider.Tests.V4;
 
 /// <summary>
 /// Deserialisation of a v4 evaluation response: both flag shapes and the array the endpoint returns.
-/// Uses <see cref="JsonSerializerOptions.Web"/>, as the provider client does; individual conditions are
+/// Uses <see cref="ProviderJsonContext"/>, as the provider client does; individual conditions are
 /// covered by <see cref="Conditions.ClientSideConditionDeserializationTests"/>.
 /// </summary>
 public class ServerSideEvaluationDeserializationTests
 {
-    static readonly JsonSerializerOptions Options = JsonSerializerOptions.Web;
-
     [Fact]
     public void ServerResolvedFlag_DeserialisesSlugValueAndReason()
     {
@@ -25,7 +23,7 @@ public class ServerSideEvaluationDeserializationTests
             }
             """;
 
-        var flag = JsonSerializer.Deserialize<ServerSideEvaluation>(json, Options);
+        var flag = JsonSerializer.Deserialize(json, ProviderJsonContext.Default.ServerSideEvaluation);
 
         flag.Should().NotBeNull();
         flag!.Slug.Should().Be("my-feature");
@@ -54,7 +52,7 @@ public class ServerSideEvaluationDeserializationTests
             }
             """;
 
-        var flag = JsonSerializer.Deserialize<ServerSideEvaluation>(json, Options);
+        var flag = JsonSerializer.Deserialize(json, ProviderJsonContext.Default.ServerSideEvaluation);
 
         flag.Should().NotBeNull();
         flag!.Slug.Should().Be("my-feature");
@@ -94,7 +92,7 @@ public class ServerSideEvaluationDeserializationTests
             }
             """;
 
-        var flag = JsonSerializer.Deserialize<ServerSideEvaluation>(json, Options);
+        var flag = JsonSerializer.Deserialize(json, ProviderJsonContext.Default.ServerSideEvaluation);
 
         var conditions = flag!.Rules![0].Conditions;
         conditions[0].Should().BeOfType<PercentageByContextCondition>();
@@ -118,7 +116,7 @@ public class ServerSideEvaluationDeserializationTests
             ]
             """;
 
-        var flags = JsonSerializer.Deserialize<ServerSideEvaluation[]>(json, Options);
+        var flags = JsonSerializer.Deserialize(json, ProviderJsonContext.Default.ServerSideEvaluationArray);
 
         flags.Should().HaveCount(2);
 
