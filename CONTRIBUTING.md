@@ -69,7 +69,7 @@ The `net10.0` build supports trimming and Native AOT. To keep it that way:
 - Read API JSON only through `ProviderJsonContext`, the source-generated `JsonSerializerContext`. If you add a type the provider deserializes from an API response, register it there with `[JsonSerializable]`.
 - Trim and AOT analyser diagnostics are errors in the library, so code that isn't safe for trimming or Native AOT fails the build.
 
-The specification tests project sets `PublishAot`, so even `dotnet test` runs it with Native AOT's runtime settings, such as reflection-based JSON serialization being turned off. CI also publishes it as a Native AOT executable and runs it. The trim and AOT warnings listed in that project's `WarningsAsErrors`, such as IL2026 and IL3050, fail the publish, including warnings from dependencies.
+The specification tests project sets `PublishAot`, so even `dotnet test` runs it with Native AOT's runtime settings, such as reflection-based JSON serialization being turned off. CI also publishes it as a Native AOT executable and runs it. That project sets `IlcTreatWarningsAsErrors`, so any warning from the Native AOT compiler fails the publish, including trim and AOT warnings from dependencies.
 
 To run the AOT specification tests locally, you need the [Native AOT prerequisites](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/#prerequisites) for your platform. On Linux, that's `clang` and `zlib1g-dev`:
 
