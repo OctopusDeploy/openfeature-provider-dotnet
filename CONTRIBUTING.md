@@ -53,6 +53,15 @@ dotnet test --solution Octopus.OpenFeature.sln
 
 The specification fixtures run as part of the `Octopus.OpenFeature.Provider.SpecificationTests` project.
 
+By default the tests run against the library's `net10.0` build. CI also runs them against the `netstandard2.0` build, which is the one apps on .NET Framework or .NET 9 and earlier load. To do the same locally:
+
+```bash
+cd src
+EXPECTED_PROVIDER_TARGET_FRAMEWORK=netstandard2.0 dotnet test --solution Octopus.OpenFeature.sln -p:ProviderTargetFramework=netstandard2.0
+```
+
+`ProviderTargetFramework` chooses the build the test projects reference. `EXPECTED_PROVIDER_TARGET_FRAMEWORK` tells the tests which build to expect, so the run fails if it loads a different one.
+
 ### Formatting
 
 Formatting follows [`.editorconfig`](.editorconfig) and is checked on every pull request. To fix formatting before you push:

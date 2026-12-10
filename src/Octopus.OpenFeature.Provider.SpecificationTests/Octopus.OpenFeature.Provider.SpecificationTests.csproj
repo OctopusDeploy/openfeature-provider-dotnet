@@ -23,6 +23,11 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Octopus.OpenFeature.Provider\Octopus.OpenFeature.Provider.csproj" />
+        <ProjectReference Update="..\Octopus.OpenFeature.Provider\Octopus.OpenFeature.Provider.csproj" SetTargetFramework="TargetFramework=$(ProviderTargetFramework)" Condition="'$(ProviderTargetFramework)' != ''" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\Octopus.OpenFeature.Provider.Tests\ProviderBuildUnderTestTests.cs" Link="ProviderBuildUnderTestTests.cs" />
     </ItemGroup>
 
     <ItemGroup>

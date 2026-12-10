@@ -53,7 +53,7 @@ public class ClientSideRuleTests
     [InlineData("""{ "name": "R", "conditions": [ null ] }""", "Rule 'R' has a missing condition.")]
     public void AMalformedRule_ThrowsAParseErrorDescribingTheProblem(string ruleJson, string expectedProblem)
     {
-        var rule = JsonSerializer.Deserialize<ClientSideRule>(ruleJson, JsonSerializerOptions.Web)!;
+        var rule = JsonSerializer.Deserialize(ruleJson, ProviderJsonContext.Default.ClientSideRule)!;
 
         var matches = () => rule.Matches(Contexts.ForRules(Contexts.TargetingKey));
 
