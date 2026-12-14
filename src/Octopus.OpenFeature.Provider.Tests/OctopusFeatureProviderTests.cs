@@ -1,4 +1,5 @@
 using FluentAssertions;
+using FluentAssertions.Execution;
 using Octopus.OpenFeature.Provider.V4;
 using OpenFeature;
 using OpenFeature.Constant;
@@ -6,7 +7,6 @@ using OpenFeature.Model;
 
 namespace Octopus.OpenFeature.Provider.Tests;
 
-[Collection(OpenFeatureApiCollection.Name)]
 public class OctopusFeatureProviderTests
 {
     readonly OctopusFeatureConfiguration configuration = new("identifier", new ProductMetadata("test-agent"));
@@ -27,6 +27,25 @@ public class OctopusFeatureProviderTests
         var provider = new OctopusFeatureProvider(configuration, new FakeFeatureFlagApiClient(evaluationResponse));
         await Api.Instance.SetProviderAsync(provider);
         return Api.Instance.GetClient();
+    }
+
+    [Fact]
+    public async Task WithAnHttpMessageHandler_InitializesThroughIt_AndEvaluatesFromItsResponse()
+    {
+        var handler = new RecordingHttpMessageHandler();
+        var provider = new OctopusFeatureProvider(new OctopusFeatureConfiguration("test-id", new ProductMetadata("MyProduct"))
+        {
+            ServerUri = new Uri("https://features.example.com/"),
+            HttpMessageHandler = handler
+        });
+
+        await provider.InitializeAsync(EvaluationContext.Empty, TestContext.Current.CancellationToken);
+        var result = await provider.ResolveBooleanValueAsync(RecordingHttpMessageHandler.FlagSlug, false, cancellationToken: TestContext.Current.CancellationToken);
+        await provider.ShutdownAsync(TestContext.Current.CancellationToken);
+
+        using var scope = new AssertionScope();
+        handler.Requests.Select(request => request.RequestUri!.AbsolutePath).Should().Equal(RecordingHttpMessageHandler.EvaluationsPath);
+        result.Value.Should().BeTrue();
     }
 
     [Fact]
