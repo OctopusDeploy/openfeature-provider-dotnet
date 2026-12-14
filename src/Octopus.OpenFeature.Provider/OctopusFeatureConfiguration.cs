@@ -48,25 +48,9 @@ public class OctopusFeatureConfiguration
     public TimeSpan RequestTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
     /// <summary>
-    /// An optional handler that the provider sends all its requests to the Feature Flags service through,
-    /// for example one configured with a proxy, a trusted enterprise root CA, a connection lifetime,
-    /// or delegating handlers for tracing and logging.
+    /// An optional handler for the provider's requests, for example one configured with a proxy or an enterprise root CA.
+    /// The provider never disposes it. Read once, when the provider is constructed.
     /// </summary>
-    /// <remarks>
-    /// <para>
-    /// The provider builds its own <see cref="HttpClient" /> around the handler, and still sets the server address,
-    /// <see cref="RequestTimeout" />, the <see cref="ClientIdentifier" /> as a Bearer token, and its client headers
-    /// on that client. Those headers are not added to other requests made through the same handler.
-    /// </para>
-    /// <para>
-    /// The caller owns the handler. The provider never disposes it, so it can be shared with other code or
-    /// other providers. The handler, and any proxy it routes through, can see the Bearer client identifier.
-    /// </para>
-    /// <para>
-    /// Read once, when the provider is constructed. Changing it afterwards has no effect.
-    /// When not set, the provider uses its own default handler.
-    /// </para>
-    /// </remarks>
     public HttpMessageHandler? HttpMessageHandler { get; set; }
 
     public ILoggerFactory LoggerFactory { get; set; } = NullLoggerFactory.Instance;

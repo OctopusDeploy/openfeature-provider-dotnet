@@ -9,7 +9,7 @@ public class OctopusFeatureProvider : FeatureProvider
 {
     readonly FeatureFlagEvaluatorCache evaluatorCache;
 
-    // Null when the internal test constructor injected an IFeatureFlagApiClient, which its caller then owns.
+    // Null when the caller supplied the client and therefore keeps ownership of it.
     readonly FeatureFlagApiClient? ownedClient;
 
     public OctopusFeatureProvider(OctopusFeatureConfiguration configuration)

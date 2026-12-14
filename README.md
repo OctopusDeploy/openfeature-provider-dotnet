@@ -41,9 +41,9 @@ For information on using the OpenFeature client please refer to the [OpenFeature
 
 ### Proxies, enterprise root CAs and other HTTP customisation
 
-If your application can only reach the Octopus Feature Flags service through a proxy, or must trust your organisation's own root CA (for example, behind a TLS-inspection proxy), give the provider an `HttpMessageHandler` configured for that. The provider sends all its requests through the handler, and still sets the server address, client identifier, client headers and request timeout itself.
+If your application can only reach the Octopus Feature Flags service through a proxy, or must trust your organisation's own root CA (for example, behind a TLS-inspection proxy), give the provider an `HttpMessageHandler` configured for that.
 
-On .NET 10, use a `SocketsHttpHandler`:
+For example, on .NET 10, with a `SocketsHttpHandler`:
 
 ```c#
 var enterpriseRootCa = X509CertificateLoader.LoadCertificateFromFile("enterprise-root-ca.cer");
@@ -51,7 +51,6 @@ var enterpriseRootCa = X509CertificateLoader.LoadCertificateFromFile("enterprise
 var handler = new SocketsHttpHandler
 {
     Proxy = new WebProxy("http://proxy.example.com:8080"),
-    PooledConnectionLifetime = TimeSpan.FromMinutes(5),
     SslOptions = new SslClientAuthenticationOptions
     {
         // Trusts only the enterprise root CA, which signs every certificate the inspecting proxy presents.
@@ -69,36 +68,13 @@ var provider = new OctopusFeatureProvider(new OctopusFeatureConfiguration(client
 });
 ```
 
-On .NET Framework, use an `HttpClientHandler`. This needs .NET Framework 4.7.1 or later, which added `ServerCertificateCustomValidationCallback`:
+On .NET Framework, with an `HttpClientHandler`:
 
 ```c#
-var enterpriseRootCa = new X509Certificate2("enterprise-root-ca.cer");
-
 var handler = new HttpClientHandler
 {
-    Proxy = new WebProxy("http://proxy.example.com:8080"),
-    ServerCertificateCustomValidationCallback = (request, certificate, chain, errors) =>
-    {
-        if (errors == SslPolicyErrors.None)
-        {
-            return true;
-        }
-
-        if (errors != SslPolicyErrors.RemoteCertificateChainErrors)
-        {
-            return false;
-        }
-
-        // Accepts the chain only if it ends at the enterprise root CA.
-        chain.ChainPolicy.ExtraStore.Add(enterpriseRootCa);
-        chain.ChainPolicy.VerificationFlags = X509VerificationFlags.AllowUnknownCertificateAuthority;
-        return chain.Build(certificate)
-            && chain.ChainElements[chain.ChainElements.Count - 1].Certificate.RawData.SequenceEqual(enterpriseRootCa.RawData);
-    }
+    Proxy = new WebProxy("http://proxy.example.com:8080")
 };
-
-// HttpClientHandler has no connection lifetime setting. On .NET Framework, set one on the service point for the server instead.
-ServicePointManager.FindServicePoint(new Uri("https://features.octopus.com")).ConnectionLeaseTimeout = (int)TimeSpan.FromMinutes(5).TotalMilliseconds;
 
 var provider = new OctopusFeatureProvider(new OctopusFeatureConfiguration(clientIdentifier, new ProductMetadata("MyProductName"))
 {
@@ -109,7 +85,5 @@ var provider = new OctopusFeatureProvider(new OctopusFeatureConfiguration(client
 Things to know:
 
 - The provider never disposes the handler. You own it, and can share it with the rest of your application or with other providers.
-- Set a connection lifetime so a long-running process picks up DNS changes for the Feature Flags service: `PooledConnectionLifetime` on a `SocketsHttpHandler`, or `ServicePoint.ConnectionLeaseTimeout` on .NET Framework, as shown above.
 - The handler, and any proxy it routes through, can see the client identifier the provider sends as a Bearer token. The provider adds it only to its own requests, not to other requests made through the same handler.
-- Trust a specific root CA as shown. Don't turn certificate validation off.
 - The provider reads the handler once, when it's constructed.

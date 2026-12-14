@@ -136,12 +136,12 @@ public class CustomHttpMessageHandlerTests
         var provider = new OctopusFeatureProvider(configuration);
         var domain = nameof(WhenTheSuppliedHandlerStalls_RequestTimeoutStillEndsTheRequest_AndEvaluationFallsBackToTheDefault);
 
-        var initialize = Api.Instance.SetProviderAsync(domain, provider, TestContext.Current.CancellationToken);
         try
         {
-            var finished = await Task.WhenAny(initialize, Task.Delay(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
-            finished.Should().BeSameAs(initialize, "the request timeout should end the stalled request");
-            await initialize;
+            // The handler never answers, so only RequestTimeout can end initialisation. The outer limit
+            // makes the test fail instead of hanging if it doesn't.
+            await Api.Instance.SetProviderAsync(domain, provider, TestContext.Current.CancellationToken)
+                .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
             var result = await Api.Instance.GetClient(domain).GetBooleanDetailsAsync("my-flag", true, cancellationToken: TestContext.Current.CancellationToken);
 
