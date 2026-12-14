@@ -6,6 +6,7 @@ using OpenFeature.Model;
 
 namespace Octopus.OpenFeature.Provider.Tests;
 
+[Collection(OpenFeatureApiCollection.Name)]
 public class OctopusFeatureProviderTests
 {
     readonly OctopusFeatureConfiguration configuration = new("identifier", new ProductMetadata("test-agent"));

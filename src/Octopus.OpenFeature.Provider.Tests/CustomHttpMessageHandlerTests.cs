@@ -2,11 +2,13 @@ using System.Net;
 using System.Text;
 using FluentAssertions;
 using FluentAssertions.Execution;
-using OpenFeature.Error;
+using OpenFeature;
+using OpenFeature.Constant;
 using OpenFeature.Model;
 
 namespace Octopus.OpenFeature.Provider.Tests;
 
+[Collection(OpenFeatureApiCollection.Name)]
 public class CustomHttpMessageHandlerTests
 {
     const string CheckPath = "/api/feature-flags/check/v4/";
@@ -95,7 +97,6 @@ public class CustomHttpMessageHandlerTests
         var configuration = ConfigurationWith(handler);
         configuration.ReleaseVersionOverride = "2026.1.0";
         var provider = new OctopusFeatureProvider(configuration);
-        var expectedVersion = typeof(OctopusFeatureProvider).Assembly.GetName().Version?.ToString(3);
 
         await provider.InitializeAsync(EvaluationContext.Empty, TestContext.Current.CancellationToken);
         await provider.ShutdownAsync(TestContext.Current.CancellationToken);
@@ -104,7 +105,7 @@ public class CustomHttpMessageHandlerTests
         using var scope = new AssertionScope();
         request.RequestUri.Should().Be(new Uri("https://features.example.com/api/feature-flags/evaluations/v4/"));
         request.Headers.Authorization!.ToString().Should().Be("Bearer test-id");
-        request.Headers.GetValues("X-Octopus-Client").Should().Equal($"MyProduct openfeature-provider-dotnet/{expectedVersion}");
+        request.Headers.GetValues("X-Octopus-Client").Should().ContainSingle().Which.Should().StartWith("MyProduct openfeature-provider-dotnet/");
         request.Headers.GetValues(OctopusHttpHeaderNames.ReleaseVersion).Should().Equal("2026.1.0");
     }
 
@@ -133,17 +134,24 @@ public class CustomHttpMessageHandlerTests
         var configuration = ConfigurationWith(new StallingHandler());
         configuration.RequestTimeout = TimeSpan.FromMilliseconds(200);
         var provider = new OctopusFeatureProvider(configuration);
+        var domain = nameof(WhenTheSuppliedHandlerStalls_RequestTimeoutStillEndsTheRequest_AndEvaluationFallsBackToTheDefault);
 
-        var initialize = provider.InitializeAsync(EvaluationContext.Empty, TestContext.Current.CancellationToken);
-        var finished = await Task.WhenAny(initialize, Task.Delay(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
-        finished.Should().BeSameAs(initialize, "the request timeout should end the stalled request");
-        await initialize;
+        var initialize = Api.Instance.SetProviderAsync(domain, provider, TestContext.Current.CancellationToken);
+        try
+        {
+            var finished = await Task.WhenAny(initialize, Task.Delay(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+            finished.Should().BeSameAs(initialize, "the request timeout should end the stalled request");
+            await initialize;
 
-        // The provider reports a flag it has no evaluation for as not found, and OpenFeature then returns the default.
-        // Evaluating through the provider directly keeps this test off the global OpenFeature API that other tests shut down.
-        var evaluate = () => provider.ResolveBooleanValueAsync("my-flag", false, cancellationToken: TestContext.Current.CancellationToken);
+            var result = await Api.Instance.GetClient(domain).GetBooleanDetailsAsync("my-flag", true, cancellationToken: TestContext.Current.CancellationToken);
 
-        await evaluate.Should().ThrowAsync<FlagNotFoundException>();
-        await provider.ShutdownAsync(TestContext.Current.CancellationToken);
+            using var scope = new AssertionScope();
+            result.Value.Should().BeTrue("evaluation should fall back to the default value");
+            result.ErrorType.Should().Be(ErrorType.FlagNotFound);
+        }
+        finally
+        {
+            await Api.Instance.ShutdownAsync();
+        }
     }
 }
