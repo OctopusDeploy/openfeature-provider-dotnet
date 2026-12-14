@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.2.0](https://github.com/OctopusDeploy/openfeature-provider-dotnet/compare/v4.1.0...v4.2.0) (2026-12-14)
+
+
+### Features
+
+* support a custom HttpMessageHandler ([#172](https://github.com/OctopusDeploy/openfeature-provider-dotnet/issues/172)) ([a7c7c26](https://github.com/OctopusDeploy/openfeature-provider-dotnet/commit/a7c7c26534d1c3f12984457aa094039af5b350d3))
+
 ## [4.1.0](https://github.com/OctopusDeploy/openfeature-provider-dotnet/compare/v4.0.0...v4.1.0) (2026-12-10)
 
 
