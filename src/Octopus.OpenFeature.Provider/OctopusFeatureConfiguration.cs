@@ -42,8 +42,16 @@ public class OctopusFeatureConfiguration
     /// How long a request to the Feature Flags service may take before it is abandoned.
     /// Covers the whole request, the TCP connect included, and should be kept well under
     /// <see cref="CacheDuration" /> so a stalled request cannot hold up the next refresh.
+    /// When <see cref="HttpMessageHandler" /> is set, the timeout also covers everything that handler does,
+    /// retries included.
     /// </summary>
     public TimeSpan RequestTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// An optional handler for the provider's requests, for example one configured with a proxy or an enterprise root CA.
+    /// The provider never disposes it. Read once, when the provider is constructed.
+    /// </summary>
+    public HttpMessageHandler? HttpMessageHandler { get; set; }
 
     public ILoggerFactory LoggerFactory { get; set; } = NullLoggerFactory.Instance;
 }

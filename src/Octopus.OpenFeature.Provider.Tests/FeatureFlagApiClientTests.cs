@@ -209,4 +209,77 @@ public class FeatureFlagApiClientTests
 
         await refresh.Should().ThrowAsync<ObjectDisposedException>();
     }
+
+    /// <summary>
+    /// Never answers, standing in for a stalled proxy or a retry policy that keeps trying.
+    /// </summary>
+    class StallingHandler : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            throw new InvalidOperationException("Unreachable");
+        }
+    }
+
+    static FeatureFlagApiClient ClientWith(HttpMessageHandler handler, Action<OctopusFeatureConfiguration>? configure = null)
+    {
+        var configuration = new OctopusFeatureConfiguration("test-id", new ProductMetadata("MyProduct"))
+        {
+            ServerUri = new Uri("https://features.example.com/"),
+            HttpMessageHandler = handler
+        };
+        configure?.Invoke(configuration);
+
+        return new FeatureFlagApiClient(configuration, NullLogger.Instance);
+    }
+
+    [Fact]
+    public async Task WithAHandler_RequestsGoThroughIt_ToTheServerAddress_WithTheConfiguredHeaders()
+    {
+        var handler = new RecordingHttpMessageHandler();
+        using var client = ClientWith(handler, configuration => configuration.ReleaseVersionOverride = "2026.1.0");
+
+        var evaluationResponse = await client.GetServerSideEvaluations(TestContext.Current.CancellationToken);
+
+        var request = handler.Requests.Should().ContainSingle().Subject;
+        using var scope = new AssertionScope();
+        request.RequestUri.Should().Be(new Uri("https://features.example.com" + RecordingHttpMessageHandler.EvaluationsPath));
+        request.Headers.Authorization!.ToString().Should().Be("Bearer test-id");
+        request.Headers.GetValues("X-Octopus-Client").Should().ContainSingle().Which.Should().StartWith("MyProduct openfeature-provider-dotnet/");
+        request.Headers.GetValues(OctopusHttpHeaderNames.ReleaseVersion).Should().Equal("2026.1.0");
+        evaluationResponse!.Evaluations.Select(evaluation => evaluation.Slug).Should().Equal(RecordingHttpMessageHandler.FlagSlug);
+    }
+
+    [Fact]
+    public async Task WithAHandler_DisposingTheClient_LeavesTheHandlerUsable()
+    {
+        var handler = new RecordingHttpMessageHandler();
+        var client = ClientWith(handler);
+
+        await client.GetServerSideEvaluations(TestContext.Current.CancellationToken);
+        client.Dispose();
+
+        using var invoker = new HttpMessageInvoker(handler, disposeHandler: false);
+        var send = () => invoker.SendAsync(
+            new HttpRequestMessage(HttpMethod.Get, "https://features.example.com" + RecordingHttpMessageHandler.CheckPath),
+            TestContext.Current.CancellationToken);
+
+        using var scope = new AssertionScope();
+        handler.IsDisposed.Should().BeFalse();
+        (await send.Should().NotThrowAsync()).Subject.StatusCode.Should().Be(System.Net.HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task WithAStalledHandler_RequestTimeoutStillEndsTheRequest()
+    {
+        using var client = ClientWith(new StallingHandler(), configuration => configuration.RequestTimeout = TimeSpan.FromMilliseconds(200));
+
+        // The handler never answers, so only RequestTimeout can end the request. The outer limit makes the
+        // test fail with a TimeoutException instead of hanging if it doesn't.
+        var request = () => client.GetServerSideEvaluations(TestContext.Current.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        await request.Should().ThrowAsync<OperationCanceledException>();
+    }
 }

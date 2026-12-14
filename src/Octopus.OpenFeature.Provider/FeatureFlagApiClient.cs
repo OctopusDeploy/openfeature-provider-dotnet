@@ -31,11 +31,13 @@ internal class FeatureFlagApiClient : IFeatureFlagApiClient, IDisposable
 
     static HttpClient CreateHttpClient(OctopusFeatureConfiguration configuration)
     {
-        var client = new HttpClient
-        {
-            BaseAddress = configuration.ServerUri,
-            Timeout = configuration.RequestTimeout
-        };
+        // A supplied handler belongs to the caller, so the client must not dispose it.
+        var client = configuration.HttpMessageHandler is { } handler
+            ? new HttpClient(handler, disposeHandler: false)
+            : new HttpClient();
+
+        client.BaseAddress = configuration.ServerUri;
+        client.Timeout = configuration.RequestTimeout;
 
         AddOctopusClientHeader(client, configuration);
 
